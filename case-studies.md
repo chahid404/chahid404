@@ -2,7 +2,7 @@
 
 Short write-ups of the results listed on my profile.
 Each one shows the problem, what I changed and the result.
-Diagrams are simplified and leave out client-specific details.
+Diagrams are simplified and leave out client-specific details. They are made with draw.io: open any `.drawio.svg` file in draw.io to edit it.
 
 - [1. Scaling a domain-scanning platform from 8 to 1,000+ parallel scans](#1-scaling-a-domain-scanning-platform-from-8-to-1000-parallel-scans)
 
@@ -21,18 +21,7 @@ With so many targets, scans waited in line and full scan runs took a long time.
 
 ### Before
 
-```mermaid
-flowchart LR
-    Q[Domains and subdomains to scan] --> S
-    subgraph S[Single server · 8 CPU cores]
-        direction TB
-        W1[Scan 1]
-        W2[Scan 2]
-        W3[...]
-        W8[Scan 8]
-    end
-    S --> R[(Results)]
-```
+![Before: all scans run on one server with 8 CPU cores, so at most 8 scans run at a time](diagrams/scan-before.drawio.svg)
 
 The server was the ceiling. More targets only meant a longer queue.
 
@@ -49,22 +38,7 @@ I designed an event-driven architecture where each scan runs as its own containe
 
 ### After
 
-```mermaid
-flowchart LR
-    P[Scan requests] -- scan command --> K[[Kafka<br/>scan-commands]]
-    K --> O[Orchestrator service]
-    O -- "run / stop task (AWS SDK)" --> ECS
-    subgraph ECS[AWS ECS on EC2 · 0 to 1,000+ tasks]
-        direction TB
-        T1[Scan task]
-        T2[Scan task]
-        T3[Scan task]
-        TN[... 1,000+]
-    end
-    ECS -- task status --> CW[CloudWatch]
-    CW -- status --> O
-    ECS --> R[(Results)]
-```
+![After: scan commands go through Kafka to an orchestrator, which runs up to 1,000+ scan tasks on Amazon ECS and follows their status through CloudWatch](diagrams/scan-after.drawio.svg)
 
 ### Result
 
@@ -81,19 +55,7 @@ Full scan runs finished much faster, and the platform stayed responsive under la
 At 1,000+ parallel tasks, some scans will crash, hang or fail again and again.
 This is the design I would build today to make every failure visible and safe:
 
-```mermaid
-flowchart LR
-    K[[scan-commands]] --> O[Orchestrator]
-    O -- "commit offset only after<br/>the task is started and recorded" --> K
-    O -- run task --> T[Scan task]
-    T -- success --> D[[scan-events: done]]
-    T -- "crash · non-zero exit" --> O
-    O -- "hung past timeout: stop task" --> T
-    O -- "failed, attempts < 3:<br/>retry with backoff" --> RT[[scan-retry]]
-    RT --> O
-    O -- "failed 3 times" --> DLQ[[scan-dlq]]
-    DLQ --> A[Alert + manual review]
-```
+![Failure handling: crashes and timeouts are retried with backoff up to 3 times, then sent to a dead-letter topic with an alert](diagrams/scan-failures.drawio.svg)
 
 - **No lost scans.** The orchestrator commits the Kafka offset only after the task is started and recorded. If it crashes, the command is read again.
 - **Safe retries.** Every command has a scan id. A repeated command for a scan that is already running or done is ignored, so a retry never scans twice.
