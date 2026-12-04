@@ -30,6 +30,8 @@ I also review code and mentor junior developers.
 | **Frontend bundle cut from 22 MB to under 2 MB** | ZINKI AI |
 | **90% test coverage, zero production defects** on delivered scope | Be-sofilys |
 
+<sub>How I got these results: <a href="https://github.com/chahid404/chahid404/blob/main/case-studies.md"><b>read the case studies →</b></a></sub>
+
 ### Tech stack
 
 **Backend**<br/>
