@@ -26,7 +26,7 @@ I also review code and mentor junior developers.
 |---|---|---|
 | **95% lower API response time** by fixing PostgreSQL and Elasticsearch bottlenecks | ZINKI AI | [Case study →](https://github.com/chahid404/chahid404/blob/main/case-studies.md#2-cutting-document-search-latency-by-95) |
 | **8 → 1,000 concurrent processes** with a parallel-processing engine I designed | Venari Security | [Case study →](https://github.com/chahid404/chahid404/blob/main/case-studies.md#1-scaling-a-domain-scanning-platform-from-8-to-1000-parallel-scans) |
-| **SQL time cut from 12 s to 1.8 s** (85% faster) | Venari Security | — |
+| **SQL time cut from 12 s to 1.8 s** (85% faster) | Venari Security | [Case study →](https://github.com/chahid404/chahid404/blob/main/case-studies.md#3-cutting-dashboard-sql-time-from-12-s-to-18-s) |
 | **Frontend bundle cut from 22 MB to under 2 MB** | ZINKI AI | — |
 | **90% test coverage, zero production defects** on delivered scope | Be-sofilys | — |
 

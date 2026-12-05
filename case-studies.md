@@ -6,6 +6,7 @@ Diagrams are simplified and leave out client-specific details. They are made wit
 
 - [1. Scaling a domain-scanning platform from 8 to 1,000+ parallel scans](#1-scaling-a-domain-scanning-platform-from-8-to-1000-parallel-scans)
 - [2. Cutting document search latency by 95%](#2-cutting-document-search-latency-by-95)
+- [3. Cutting dashboard SQL time from 12 s to 1.8 s](#3-cutting-dashboard-sql-time-from-12-s-to-18-s)
 
 ---
 
@@ -123,4 +124,58 @@ The fix was small. Finding the real cause was the work: the query shape, not the
 
 - Make the cost of a request depend on the page the user sees, not on the size of the data.
 - Before adding hardware or caching, read the query.
+
+---
+
+## 3. Cutting dashboard SQL time from 12 s to 1.8 s
+
+**Venari Security** · encrypted-traffic analysis platform · PostgreSQL
+
+### Problem
+
+A dashboard lists traffic sessions, with filters.
+Its query ran on a table that receives **millions of new rows every day**.
+
+I used `EXPLAIN ANALYZE` to see where the time went:
+
+- **Sequential scans.** There were no indexes that matched the dashboard filters, so PostgreSQL read every row and then filtered.
+- **Costly joins.** The query joined other tables on every call.
+- **One huge table.** All sessions lived in a single table with no partitioning. Every day added millions of rows, so the query got slower every day.
+
+### Before
+
+![Before: the dashboard query runs a sequential scan over one huge traffic_sessions table and joins two more tables](diagrams/sql-before.drawio.svg)
+
+### What I changed
+
+- **Partitioning by date.** I split the sessions table into partitions by date.
+  The dashboard always filters on a date range, so PostgreSQL reads only the matching partitions and skips the rest (partition pruning).
+- **Indexes for the filters.** I added indexes on the columns the dashboard filters on, so each partition is read with an index scan, not a full scan.
+- **No joins on the hot path.** I removed the joins from the dashboard query.
+
+I checked each change with `EXPLAIN ANALYZE` before and after.
+
+### After
+
+![After: the table is partitioned by date; the query reads only the partitions in its date range with an index scan, and has no joins](diagrams/sql-after.drawio.svg)
+
+### Result
+
+| | Before | After |
+|---|---|---|
+| Average SQL execution time | 12 s | **1.8 s** (85% faster) |
+| Plan | Sequential scan of the whole table | **Index scan on matching partitions only** |
+| Joins per query | yes | **none** |
+| Effect of data growth | slower every day | **only the date range matters** |
+
+### What I would add next
+
+- **Automatic partition management.** Create future partitions ahead of time, for example with `pg_partman`, so inserts never fail for a missing partition.
+- **Cheap retention.** Drop old partitions instead of running large `DELETE`s. It is instant and leaves no table bloat.
+- **Query monitoring.** Track slow queries with `pg_stat_statements`, so a regression shows up before users feel it.
+
+### What I learned
+
+- `EXPLAIN ANALYZE` first, changes second. Every fix here came from reading the plan.
+- On a table that grows fast, design for the query's time window, not for the total size of the data.
 
