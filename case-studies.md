@@ -151,13 +151,14 @@ I used `EXPLAIN ANALYZE` to see where the time went:
 - **Partitioning by date.** I split the sessions table into partitions by date.
   The dashboard always filters on a date range, so PostgreSQL reads only the matching partitions and skips the rest (partition pruning).
 - **Indexes for the filters.** I added indexes on the columns the dashboard filters on, so each partition is read with an index scan, not a full scan.
-- **No joins on the hot path.** I removed the joins from the dashboard query.
+- **Denormalization: no joins on the hot path.** I copied the columns the dashboard needed from the joined tables into the session row.
+  The query now reads one table. This costs a little more storage and write work, which is a good trade for a read-heavy dashboard.
 
 I checked each change with `EXPLAIN ANALYZE` before and after.
 
 ### After
 
-![After: the table is partitioned by date; the query reads only the partitions in its date range with an index scan, and has no joins](diagrams/sql-after.drawio.svg)
+![After: the table is partitioned by date and denormalized; the query reads only the partitions in its date range with an index scan, and has no joins](diagrams/sql-after.drawio.svg)
 
 ### Result
 
@@ -165,7 +166,7 @@ I checked each change with `EXPLAIN ANALYZE` before and after.
 |---|---|---|
 | Average SQL execution time | 12 s | **1.8 s** (85% faster) |
 | Plan | Sequential scan of the whole table | **Index scan on matching partitions only** |
-| Joins per query | yes | **none** |
+| Joins per query | yes | **none (denormalized)** |
 | Effect of data growth | slower every day | **only the date range matters** |
 
 ### What I would add next
