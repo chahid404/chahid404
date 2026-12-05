@@ -94,13 +94,14 @@ So the cost of a search grew with the number of matching documents, not with wha
 
 - **One query instead of two.** I merged both queries into a single Elasticsearch query.
   One query is one round-trip, and it made sorting and pagination possible on the whole result.
-- **Sorting and pagination in Elasticsearch.** The UI now asks for one page with a sort order.
-  Elasticsearch returns only that page, not every match.
+- **Sorting and cursor pagination in Elasticsearch.** The UI asks for one page with a sort order.
+  Each response returns the page and a cursor for the next one, so Elasticsearch returns only that page, not every match.
+  A cursor stays fast on deep pages and does not skip or repeat rows when new documents arrive, unlike offset pagination.
 - **Compressed responses.** The API compresses the response before sending it to the client.
 
 ### After
 
-![After: the UI asks for one page with a sort order, the API runs one combined Elasticsearch query, and returns one compressed page](diagrams/search-after.drawio.svg)
+![After: the UI sends a cursor and a sort order, the API runs one combined Elasticsearch query, and returns one compressed page with the next cursor](diagrams/search-after.drawio.svg)
 
 ### Result
 
@@ -116,7 +117,6 @@ The fix was small. Finding the real cause was the work: the query shape, not the
 ### What I would add next
 
 - **Return only the fields the UI shows** (`_source` filtering), and send highlighted snippets instead of full text.
-- **`search_after` for deep pages.** Offset pagination (`from` + `size`) gets slower the deeper the page. `search_after` keeps deep pages fast.
 - **A latency budget in CI.** A performance test on the search endpoint, so a heavy query cannot come back unnoticed.
 
 ### What I learned
