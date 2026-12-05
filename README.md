@@ -18,7 +18,7 @@
 I design and ship Java microservices that stay fast under real load.
 I care about correct data, clean APIs, good tests and measurable performance.
 I have owned features end to end: requirements, design, code, tests, deployment and production support.
-I also review code and mentor junior developers.
+I lead a small team, review code and mentor junior developers and new hires.
 
 ### Impact in numbers
 
@@ -83,6 +83,9 @@ I also review code and mentor junior developers.
 Java / Spring Boot microservices for an Arabic-first AI document-processing SaaS.
 LLM integration through AWS Bedrock for document classification and semantic search.
 Docker, Kubernetes and Helm on AWS.
+Tech lead of a team of two developers: I plan and split the work, review the code and own the architecture decisions.
+I estimate and report on delivery, run the releases and interview candidates.
+I mentor junior developers and onboard new hires.
 
 **Full Stack Developer · Venari Security** — *Jan 2023 – Jan 2025*<br/>
 Built an enterprise encrypted-traffic analysis platform with Java, Kotlin, Spring Boot, Kafka, PostgreSQL and React.
@@ -90,7 +93,9 @@ Designed the parallel-processing engine for high-throughput security workloads.
 
 **Full Stack Developer · Be-sofilys Tunisie** — *Jan 2021 – Jan 2023*<br/>
 Spring Boot microservices for an insurance platform (policies and claims), with Kafka, Camunda BPMN and Angular.
-Deployed on OpenShift with GitLab CI/CD. Mentored junior developers and interns.
+Deployed on OpenShift with GitLab CI/CD.
+Onboarded new hires on both the technical and the business side, so they became productive in a short time.
+Mentored two interns through their end-of-studies projects.
 
 ### What I focus on
 
