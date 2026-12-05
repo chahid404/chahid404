@@ -5,6 +5,7 @@ Each one shows the problem, what I changed and the result.
 Diagrams are simplified and leave out client-specific details. They are made with draw.io: open any `.drawio.svg` file in draw.io to edit it.
 
 - [1. Scaling a domain-scanning platform from 8 to 1,000+ parallel scans](#1-scaling-a-domain-scanning-platform-from-8-to-1000-parallel-scans)
+- [2. Cutting document search latency by 95%](#2-cutting-document-search-latency-by-95)
 
 ---
 
@@ -68,3 +69,58 @@ This is the design I would build today to make every failure visible and safe:
 
 - Tie capacity to the workload, not to the machine.
 - Keep the orchestrator small: it only decides *how many* tasks run and *watches* them. The scan logic stays in the task.
+
+---
+
+## 2. Cutting document search latency by 95%
+
+**ZINKI AI** · Arabic-first AI document-processing SaaS · Elasticsearch, Java, Spring Boot
+
+### Problem
+
+Users search inside the text of their documents.
+
+- Every search ran **two heavy Elasticsearch queries**.
+- Each query returned **every match with every field**, with **no pagination**.
+- The API sent **hundreds of rows** to the UI in one uncompressed response.
+
+So the cost of a search grew with the number of matching documents, not with what the user could see on screen.
+
+### Before
+
+![Before: the search API runs two heavy Elasticsearch queries that return all fields with no limit, and sends hundreds of rows to the UI](diagrams/search-before.drawio.svg)
+
+### What I changed
+
+- **One query instead of two.** I merged both queries into a single Elasticsearch query.
+  One query is one round-trip, and it made sorting and pagination possible on the whole result.
+- **Sorting and pagination in Elasticsearch.** The UI now asks for one page with a sort order.
+  Elasticsearch returns only that page, not every match.
+- **Compressed responses.** The API compresses the response before sending it to the client.
+
+### After
+
+![After: the UI asks for one page with a sort order, the API runs one combined Elasticsearch query, and returns one compressed page](diagrams/search-after.drawio.svg)
+
+### Result
+
+| | Before | After |
+|---|---|---|
+| API response time | baseline | **95% lower** |
+| Elasticsearch queries per search | 2 | **1** |
+| Rows per response | hundreds | **one page** |
+| Response body | uncompressed | **compressed** |
+
+The fix was small. Finding the real cause was the work: the query shape, not the hardware.
+
+### What I would add next
+
+- **Return only the fields the UI shows** (`_source` filtering), and send highlighted snippets instead of full text.
+- **`search_after` for deep pages.** Offset pagination (`from` + `size`) gets slower the deeper the page. `search_after` keeps deep pages fast.
+- **A latency budget in CI.** A performance test on the search endpoint, so a heavy query cannot come back unnoticed.
+
+### What I learned
+
+- Make the cost of a request depend on the page the user sees, not on the size of the data.
+- Before adding hardware or caching, read the query.
+
