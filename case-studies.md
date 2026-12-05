@@ -7,6 +7,7 @@ Diagrams are simplified and leave out client-specific details. They are made wit
 - [1. Scaling a domain-scanning platform from 8 to 1,000+ parallel scans](#1-scaling-a-domain-scanning-platform-from-8-to-1000-parallel-scans)
 - [2. Cutting document search latency by 95%](#2-cutting-document-search-latency-by-95)
 - [3. Cutting dashboard SQL time from 12 s to 1.8 s](#3-cutting-dashboard-sql-time-from-12-s-to-18-s)
+- [4. Shrinking a DSpace Angular bundle from 22 MB to under 2 MB](#4-shrinking-a-dspace-angular-bundle-from-22-mb-to-under-2-mb)
 
 ---
 
@@ -179,4 +180,61 @@ I checked each change with `EXPLAIN ANALYZE` before and after.
 
 - `EXPLAIN ANALYZE` first, changes second. Every fix here came from reading the plan.
 - On a table that grows fast, design for the query's time window, not for the total size of the data.
+
+---
+
+## 4. Shrinking a DSpace Angular bundle from 22 MB to under 2 MB
+
+**ZINKI AI** · [DSpace](https://dspace.lyrasis.org/) Angular front end · Angular, AOT, gzipper
+
+### Problem
+
+The DSpace Angular front end was slow to open.
+The cause was simple: **production was running a development build**.
+
+A development build is made for debugging, not for users:
+
+- It ships the **Angular compiler** to the browser and compiles templates at runtime (JIT).
+- The code is **not minified** and unused code is **not removed**.
+- The files are sent **uncompressed**.
+
+So every user downloaded about **22 MB** before the app could start.
+
+### Before
+
+![Before: a development build with the Angular compiler, no minification and no compression sends 22 MB to the browser](diagrams/bundle-before.drawio.svg)
+
+### What I changed
+
+- **Production build with AOT.** I switched the deployment to a production build with ahead-of-time (AOT) compilation.
+  Templates are compiled at build time, so the Angular compiler is no longer shipped.
+  The production build also minifies the code and removes unused code (tree shaking).
+- **Pre-compressed files with gzipper.** I added [gzipper](https://github.com/gios/gzipper) to the build.
+  It compresses the built files to `.gz` once, at build time, so the server sends small files without compressing on every request.
+
+### After
+
+![After: a production AOT build is minified and tree-shaken, gzipper pre-compresses it, and the browser downloads under 2 MB](diagrams/bundle-after.drawio.svg)
+
+### Result
+
+| | Before | After |
+|---|---|---|
+| Bundle size | 22 MB | **under 2 MB** |
+| Compilation | in the browser (JIT) | **at build time (AOT)** |
+| Code | not minified | **minified + tree-shaken** |
+| Compression | none | **gzip, done at build time** |
+
+Pages loaded much faster, because users downloaded over 90% less code.
+
+### What I would add next
+
+- **A bundle size budget in CI.** Angular `budgets` in `angular.json` fail the build when a bundle grows past a limit, so a development build cannot reach production again.
+- **Brotli next to gzip.** Brotli files are usually smaller than gzip for JavaScript, and all modern browsers support it.
+- **Lazy-loaded routes.** Load each feature's code only when the user opens it, to cut the first download further.
+
+### What I learned
+
+- Check the build before tuning the code. The biggest win was a configuration mistake, not an algorithm.
+- Protect a fix with an automatic check, or it can come back with the next deployment.
 
