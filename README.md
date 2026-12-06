@@ -77,6 +77,12 @@ I lead a small team, review code and mentor junior developers and new hires.
 <img src="https://img.shields.io/badge/SonarQube-4E9BCD?style=flat-square&logo=sonarqube&logoColor=white"/>
 <img src="https://img.shields.io/badge/TDD-555555?style=flat-square"/>
 
+**AI coding assistants**<br/>
+<img src="https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white"/>
+<img src="https://img.shields.io/badge/Codex-000000?style=flat-square"/>
+<img src="https://img.shields.io/badge/Cursor-000000?style=flat-square&logo=cursor&logoColor=white"/>
+<img src="https://img.shields.io/badge/Local%20LLMs-555555?style=flat-square"/>
+
 ### Experience
 
 **Full Stack Developer · ZINKI AI** · *Feb 2025 – Present*<br/>
