@@ -32,16 +32,6 @@ I lead a small team, review code and mentor junior developers and new hires.
 
 <sub>How I got these results: <a href="https://github.com/chahid404/chahid404/blob/main/case-studies.md"><b>read the case studies →</b></a></sub>
 
-### Projects
-
-**[wallet-core](https://github.com/chahid404/wallet-core)**: the core of an embedded-finance wallet platform. A side project I built to learn the payments domain.<br/>
-Double-entry ledger, wallets, idempotent APIs, card-style holds, payouts to a mock bank, and a transactional outbox to Kafka.
-Java 21, Spring Boot, PostgreSQL, Kafka, Testcontainers and jqwik.
-
-- 200 parallel debits on a wallet funded for 120: exactly 120 succeed and the balance ends at 0.
-- The outbox relay fails after a real Kafka send, sends again, and the consumer counts the amount once.
-- Every invariant in the README names the test that proves it.
-
 ### Tech stack
 
 **Backend**<br/>
